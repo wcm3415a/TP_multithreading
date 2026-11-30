@@ -27,4 +27,7 @@ QueueManager.register("get_result_queue", callable=get_result_queue)
 if __name__ == "__main__":
     manager = QueueManager()
     server = manager.get_server()
+    print(
+        f"[QueueManager] Serveur démarré sur {manager.address}, en attente de connexions..."
+    )
     server.serve_forever()

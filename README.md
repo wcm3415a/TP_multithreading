@@ -1,7 +1,5 @@
 # TP 2 - Multiprocessing en Python
 
-Ce projet met en place une architecture simple pour répartir des calculs entre plusieurs processus en Python, avec le module `multiprocessing`.
-
 ## Fonctionnement général
 
 Le projet suit une architecture client-serveur avec trois rôles :
@@ -22,7 +20,7 @@ La classe `Task` représente un problème mathématique simple : résoudre un sy
 
 ## Lancer le projet
 
-Ouvre plusieurs terminaux à la racine du projet et lance les commandes dans cet ordre :
+Ouvrir plusieurs terminaux à la racine du projet et lance les commandes dans cet ordre :
 
 1. Lancer le manager :
 
