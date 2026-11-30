@@ -1,6 +1,8 @@
-# TP 2 - Multiprocessing en Python
+# TP - Multiprocessing en Python
 
-## Fonctionnement général
+## TP 2 - Architecture Boss / Minions
+
+### Fonctionnement général
 
 Le projet suit une architecture client-serveur avec trois rôles :
 
@@ -10,17 +12,17 @@ Le projet suit une architecture client-serveur avec trois rôles :
 
 La classe `Task` représente un problème mathématique simple : résoudre un système linéaire avec NumPy et mesurer le temps du calcul.
 
-## Organisation du dossier `src/`
+### Organisation du dossier `src/`
 
-- `src/task.py` : définit la classe `Task` et sa méthode `work()`.
+- `src/task.py` : définit la classe `Task`, sa méthode `work()` et la gestion JSON.
 - `src/queue_manager.py` : définit `QueueManager` (basé sur `BaseManager`) qui héberge et partage les deux files.
 - `src/queue_client.py` : définit `QueueClient`, la classe de base utilisée par le Boss et les Minions pour se connecter au Manager.
 - `src/boss.py` : définit `Boss`, qui hérite de `QueueClient`, envoie les tâches et récupère les résultats.
 - `src/minion.py` : définit `Minion`, qui hérite de `QueueClient`, récupère les tâches une par une et les résout en boucle.
 
-## Lancer le projet
+### Lancer le projet
 
-Ouvrir plusieurs terminaux à la racine du projet et lance les commandes dans cet ordre :
+Ouvre plusieurs terminaux à la racine du projet et lance les commandes dans cet ordre :
 
 1. Lancer le manager :
 
@@ -40,9 +42,31 @@ python -m src.minion
 python -m src.boss
 ```
 
-## Lancer les tests
+### Preuve d'exécution du TP 2
 
-Pour vérifier que tout fonctionne, exécute les tests unitaires à la racine du projet :
+![Exécution TP 2](screen/ScreenTP2.png)
+
+## TP 3 - Sérialisation JSON
+
+Le but du TP 3 est de pouvoir échanger des tâches en texte brut (JSON), pour préparer l'interopérabilité avec du C++.
+
+Trois méthodes ont été ajoutées dans `src/task.py` :
+
+- `to_json()` : transforme l'objet `Task` et ses matrices NumPy en texte JSON.
+- `from_json()` : recrée une `Task` à partir de ce texte JSON.
+- `__eq__()` : permet de comparer deux tâches avec `==`.
+
+### Lancer les tests du TP 3
+
+Pour lancer les tests unitaires du TP 3 :
+
+```bash
+uv run python -m unittest test_task.py -v
+```
+
+## Lancer tous les tests
+
+Pour vérifier que l'ensemble du projet fonctionne, exécute tous les tests unitaires à la racine du projet :
 
 ```bash
 python -m unittest
