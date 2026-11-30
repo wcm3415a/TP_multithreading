@@ -12,7 +12,7 @@ class TestTask(unittest.TestCase):
         # On lance le calcul
         t.work()
 
-        # On vérifie le résultat
+        # On verifie le resultat
         assert_allclose(t.a @ t.x, t.b)
 
     def test_json_serialization(self):

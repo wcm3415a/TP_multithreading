@@ -49,13 +49,23 @@ python -m src.boss
 
 ## TP 3 - Sérialisation JSON
 
-Le but du TP 3 est de pouvoir échanger des tâches en texte brut (JSON), pour préparer l'interopérabilité avec du C++.
+Le but du TP 3 est de pouvoir échanger des tâches en texte brut (JSON), afin de préparer l'interopérabilité entre Python et C++.
 
-Trois méthodes ont été ajoutées dans `src/task.py` :
+### Ce qui a été ajouté dans `src/task.py`
 
-- `to_json()` : transforme l'objet `Task` et ses matrices NumPy en texte JSON.
-- `from_json()` : recrée une `Task` à partir de ce texte JSON.
-- `__eq__()` : permet de comparer deux tâches avec `==`.
+Trois méthodes permettent de convertir une `Task` en JSON, de la reconstruire et de vérifier qu'elle reste identique après transfert :
+
+- `to_json()` : exporte `identifier`, `size`, `time` et les tableaux NumPy (`a`, `b`, `x` convertis en listes via `.tolist()`) au format JSON.
+- `from_json(text)` : lit le texte JSON et recrée une `Task` avec ses matrices et vecteurs NumPy (`np.array(...)`).
+- `__eq__(other)` : compare deux `Task` avec `==` en vérifiant les valeurs exactes (`identifier`, `size`, `time`) et les tableaux de flottants avec `np.allclose(...)` (pour tolérer les légères différences d'arrondi du JSON).
+
+### Tests unitaires dans `test_task.py`
+
+Les tests vérifient à la fois la résolution et la sérialisation :
+
+- `test_resolution` : lance `t.work()` et vérifie que $a \cdot x \approx b$.
+- `test_json_serialization` : vérifie qu'une tâche `a` reste égale à `Task.from_json(a.to_json())`.
+- `test_json_serialization_after_work` : effectue la même vérification après `a.work()`, en s'assurant que le temps de calcul (`time > 0`) est bien conservé.
 
 ### Lancer les tests du TP 3
 
@@ -129,6 +139,10 @@ python -m src.proxy
 ```bash
 python -m src.boss
 ```
+
+### Preuve d'exécution du TP 4
+
+![Exécution TP 4](screen/ScreenTP4.png)
 
 ## Lancer tous les tests
 

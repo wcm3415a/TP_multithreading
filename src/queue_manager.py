@@ -28,6 +28,6 @@ if __name__ == "__main__":
     manager = QueueManager()
     server = manager.get_server()
     print(
-        f"[QueueManager] Serveur démarré sur {manager.address}, en attente de connexions..."
+        f"[QueueManager] Serveur demarre sur {manager.address}, en attente de connexions..."
     )
     server.serve_forever()
