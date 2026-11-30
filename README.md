@@ -19,6 +19,7 @@ La classe `Task` représente un problème mathématique simple : résoudre un sy
 - `src/queue_client.py` : définit `QueueClient`, la classe de base utilisée par le Boss et les Minions pour se connecter au Manager.
 - `src/boss.py` : définit `Boss`, qui hérite de `QueueClient`, envoie les tâches et récupère les résultats.
 - `src/minion.py` : définit `Minion`, qui hérite de `QueueClient`, récupère les tâches une par une et les résout en boucle.
+- `src/proxy.py` : fait le lien en HTTP (port 8000) entre les files du Manager et le Minion en C++.
 
 ### Lancer le projet
 
@@ -64,10 +65,108 @@ Pour lancer les tests unitaires du TP 3 :
 uv run python -m unittest test_task.py -v
 ```
 
-## Lancer tous les tests
+## TP 4 - Client C++ et Proxy HTTP
 
-Pour vérifier que l'ensemble du projet fonctionne, exécute tous les tests unitaires à la racine du projet :
+Le but du TP 4 est de faire calculer les tâches par un Minion écrit en C++ (plus rapide que Python), en passant par un proxy HTTP.
+
+La chaîne complète fonctionne dans cet ordre :
+
+`Boss -> Manager -> Proxy -> Minion C++ -> Proxy -> Manager -> Boss`
+
+- Le **Boss** envoie les tâches au **Manager**.
+- Le **Proxy** (`src/proxy.py`) récupère une tâche dans `task_queue` et la donne en JSON au Minion C++ sur une requête `GET`.
+- Le **Minion C++** (`low_level.cpp`) résout le système linéaire avec la bibliothèque **Eigen** puis renvoie le résultat en JSON au Proxy avec une requête `POST` (via **cpr** et **nlohmann/json**).
+- Le **Proxy** remet la tâche terminée dans `result_queue`, puis le **Boss** récupère le résultat.
+
+### Compiler le client C++
+
+À la racine du projet, configure puis compile avec CMake :
+
+- **Linux / macOS** :
 
 ```bash
-python -m unittest
+cmake -B build -S .
+cmake --build build
 ```
+
+- **Windows (MinGW / WinLibs + Ninja)** :
+
+```powershell
+cmake -B build -S . -G Ninja
+cmake --build build
+```
+
+### Lancer la chaîne complète (4 terminaux)
+
+Lance les 4 programmes dans cet ordre :
+
+1. Lancer le manager :
+
+```bash
+python -m src.queue_manager
+```
+
+2. Lancer le proxy HTTP :
+
+```bash
+python -m src.proxy
+```
+
+3. Lancer le minion C++ :
+
+```bash
+# Linux / macOS
+./build/low_level
+```
+
+```powershell
+# Windows
+.\build\low_level.exe
+```
+
+4. Lancer le boss :
+
+```bash
+python -m src.boss
+```
+
+## Lancer tous les tests
+
+### 1. Tests unitaires Python (`test_task.py` et `test_tp2.py`)
+
+Exécute l'ensemble des tests unitaires depuis la racine du projet :
+
+```bash
+uv run python -m unittest discover -v
+```
+
+Ou sans `uv` (avec l'environnement virtuel activé) :
+
+```bash
+python -m unittest discover -v
+```
+
+Pour lancer un fichier de test en particulier :
+
+```bash
+uv run python -m unittest test_task.py -v
+uv run python -m unittest test_tp2.py -v
+```
+
+### 2. Test de compilation du client C++
+
+Vérifie que le client C++ compile sans erreur :
+
+```bash
+# Linux / macOS
+cmake -B build -S .
+cmake --build build
+```
+
+```powershell
+# Windows (WinLibs / MinGW + Ninja)
+cmake -B build -S . -G Ninja
+cmake --build build
+```
+
+Une fois compilé, lance `.\build\low_level.exe` (Windows) ou `./build/low_level` (Linux/macOS) dans le cadre de la chaîne complète (`Manager -> Proxy -> Minion C++ -> Boss`) pour vérifier l'exécution de bout en bout.
