@@ -2,7 +2,7 @@ import unittest
 
 from numpy.testing import assert_allclose
 
-from task import Task
+from src.task import Task
 
 
 class TestTask(unittest.TestCase):
