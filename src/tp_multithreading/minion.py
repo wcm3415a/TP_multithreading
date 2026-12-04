@@ -4,13 +4,10 @@ from .queue_client import QueueClient
 class Minion(QueueClient):
     def run(self):
         while True:
-            print("[Minion] En attente d'une tache...")
             task = self.task_queue.get()
-            print(f"[Minion] Traitement de la tache {task.identifier}...")
+            print(f"Minion: calcul tache {task.identifier}")
             task.work()
-            print(
-                f"[Minion] Tache {task.identifier} terminee ({task.time:.3f}s), envoi du resultat"
-            )
+            print(f"Minion: tache {task.identifier} finie ({task.time:.3f}s)")
             self.result_queue.put(task)
 
 

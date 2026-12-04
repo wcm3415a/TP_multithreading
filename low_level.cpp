@@ -4,7 +4,8 @@
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include <string>
-#include <thread>
+
+using json = nlohmann::json;
 
 class Task {
 public:
@@ -15,31 +16,30 @@ public:
   Eigen::VectorXd x;
   double time;
 
-  explicit Task(int size, int identifier = 0)
-      : identifier(identifier), size(size),
-        a(Eigen::MatrixXd::Random(size, size)),
-        b(Eigen::VectorXd::Random(size)), x(Eigen::VectorXd::Zero(size)),
-        time(0.0) {}
+  Task(int size) {
+    this->identifier = 0;
+    this->size = size;
+    this->a = Eigen::MatrixXd::Random(size, size);
+    this->b = Eigen::VectorXd::Random(size);
+    this->x = Eigen::VectorXd::Zero(size);
+    this->time = 0.0;
+  }
 
-  explicit Task(const nlohmann::json &data)
-      : identifier(data.at("identifier").get<int>()),
-        size(data.at("size").get<int>()), a(size, size), b(size),
-        x(Eigen::VectorXd::Zero(size)),
-        time(data.at("time").is_null() ? 0.0 : data.at("time").get<double>()) {
-    for (int i = 0; i < size; ++i) {
-      b(i) = data.at("b").at(i).get<double>();
-      for (int j = 0; j < size; ++j) {
-        a(i, j) = data.at("a").at(i).at(j).get<double>();
-      }
-    }
-    if (data.contains("x") && !data.at("x").is_null()) {
-      for (int i = 0; i < size; ++i) {
-        x(i) = data.at("x").at(i).get<double>();
+  Task(const json &data) {
+    this->identifier = data["identifier"];
+    this->size = data["size"];
+    this->time = data["time"];
+    this->a = Eigen::MatrixXd(size, size);
+    this->b = Eigen::VectorXd(size);
+    this->x = Eigen::VectorXd::Zero(size);
+
+    for (int i = 0; i < size; i++) {
+      this->b(i) = data["b"][i];
+      for (int j = 0; j < size; j++) {
+        this->a(i, j) = data["a"][i][j];
       }
     }
   }
-
-  explicit Task(const std::string &text) : Task(nlohmann::json::parse(text)) {}
 
   void work() {
     auto start = std::chrono::steady_clock::now();
@@ -48,62 +48,46 @@ public:
     time = std::chrono::duration<double>(end - start).count();
   }
 
-  nlohmann::json to_json() const {
-    nlohmann::json a_json = nlohmann::json::array();
-    for (int i = 0; i < size; ++i) {
-      nlohmann::json row = nlohmann::json::array();
-      for (int j = 0; j < size; ++j) {
+  json to_json() {
+    json data;
+    data["identifier"] = identifier;
+    data["size"] = size;
+    data["time"] = time;
+    data["a"] = json::array();
+    data["b"] = json::array();
+    data["x"] = json::array();
+
+    for (int i = 0; i < size; i++) {
+      json row = json::array();
+      for (int j = 0; j < size; j++) {
         row.push_back(a(i, j));
       }
-      a_json.push_back(row);
+      data["a"].push_back(row);
+      data["b"].push_back(b(i));
+      data["x"].push_back(x(i));
     }
-
-    nlohmann::json b_json = nlohmann::json::array();
-    nlohmann::json x_json = nlohmann::json::array();
-    for (int i = 0; i < size; ++i) {
-      b_json.push_back(b(i));
-      x_json.push_back(x(i));
-    }
-
-    return {
-        {"identifier", identifier},
-        {"size", size},
-        {"a", a_json},
-        {"b", b_json},
-        {"x", x_json},
-        {"time", time},
-    };
+    return data;
   }
 };
 
 int main() {
-  const std::string url = "http://127.0.0.1:8000";
+  std::string url = "http://127.0.0.1:8000";
 
   while (true) {
-    std::cout << "[Minion C++] En attente d'une tache..." << std::endl;
     cpr::Response r = cpr::Get(cpr::Url{url});
-
     if (r.status_code != 200) {
-      std::cerr << "[Minion C++] Erreur HTTP GET (" << r.status_code
-                << "): " << r.error.message << std::endl;
-      std::this_thread::sleep_for(std::chrono::seconds(1));
-      continue;
+      std::cerr << "Erreur GET: " << r.status_code << std::endl;
+      break;
     }
 
-    Task task(r.text);
-    std::cout << "[Minion C++] Traitement de la tache " << task.identifier
-              << " (size=" << task.size << ")..." << std::endl;
+    json data = json::parse(r.text);
+    Task task(data);
     task.work();
-    std::cout << "[Minion C++] Tache " << task.identifier << " terminee ("
-              << task.time << "s), envoi du resultat" << std::endl;
+    std::cout << "Tache " << task.identifier << ": " << task.time << "s\n";
 
-    cpr::Response post_r =
-        cpr::Post(cpr::Url{url}, cpr::Body{task.to_json().dump()},
-                  cpr::Header{{"Content-Type", "application/json"}});
-    if (post_r.status_code != 200) {
-      std::cerr << "[Minion C++] Erreur HTTP POST (" << post_r.status_code
-                << "): " << post_r.error.message << std::endl;
-    }
+    std::string body = task.to_json().dump();
+    cpr::Header headers{{"Content-Type", "application/json"}};
+    cpr::Post(cpr::Url{url}, cpr::Body{body}, headers);
   }
 
   return 0;
